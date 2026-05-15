@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CG vs PG Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='flask.css') }}">
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <p class="eyebrow">Dashboard</p>
+      <h1>CG vs PG Image Classifier</h1>
+      <p class="lede">Upload one image and the saved MobileNetV2 model will classify it as computer-generated or photographic.</p>
+      <div class="badges">
+        <span>Device: {{ device }}</span>
+        <span>Epoch: {{ metadata.get('epoch', 'N/A') }}</span>
+        <span>Val accuracy: {{ "{:.1%}".format(metadata.get('val_acc', 0.0)) }}</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <form method="post" enctype="multipart/form-data" class="upload-form">
+        <label for="image">Choose image</label>
+        <input id="image" name="image" type="file" accept=".png,.jpg,.jpeg,.webp,.bmp,.tiff" required>
+        <button type="submit">Classify Image</button>
+      </form>
+
+      {% if error %}
+      <div class="message error">{{ error }}</div>
+      {% endif %}
+
+      {% if result %}
+      <div class="result-card {{ result.prediction | lower }}">
+        <p class="eyebrow">Prediction</p>
+        <h2>{{ result.prediction }}</h2>
+        <p class="confidence">Confidence {{ "{:.1%}".format(result.confidence) }}</p>
+      </div>
+
+      <div class="metrics">
+        <article>
+          <h3>P(CG)</h3>
+          <p>{{ "{:.4f}".format(result.prob_cg) }}</p>
+        </article>
+        <article>
+          <h3>P(PG)</h3>
+          <p>{{ "{:.4f}".format(result.prob_pg) }}</p>
+        </article>
+      </div>
+      {% endif %}
+    </section>
+
+    {% if confusion_matrix_url or roc_curve_url or pr_curve_url or classification_report_text %}
+    <section class="panel">
+      <p class="eyebrow">Evaluation</p>
+      <h2>Evaluation Artifacts</h2>
+      <p class="lede">These are loaded from the latest saved test evaluation outputs.</p>
+
+      <div class="eval-grid">
+        {% if confusion_matrix_url %}
+        <article class="eval-card">
+          <h3>Confusion Matrix</h3>
+          <img class="eval-image" src="{{ confusion_matrix_url }}" alt="Confusion matrix">
+        </article>
+        {% endif %}
+
+        {% if roc_curve_url %}
+        <article class="eval-card">
+          <h3>ROC Curve</h3>
+          <img class="eval-image" src="{{ roc_curve_url }}" alt="ROC curve">
+        </article>
+        {% endif %}
+
+        {% if pr_curve_url %}
+        <article class="eval-card">
+          <h3>PR Curve</h3>
+          <img class="eval-image" src="{{ pr_curve_url }}" alt="Precision-recall curve">
+        </article>
+        {% endif %}
+      </div>
+
+      {% if classification_report_text %}
+      <article class="eval-card report-card">
+        <h3>Classification Report</h3>
+        <pre class="report-text">{{ classification_report_text }}</pre>
+      </article>
+      {% endif %}
+    </section>
+    {% endif %}
+  </main>
+</body>
+</html>
